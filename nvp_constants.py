@@ -61,7 +61,7 @@ PRESETS = {
 PRESET_HELP = {
     "Standardfall (Voreinstellung)": "Sechs Standorte, Streuung 35 %, Umlagerung an, Budget 95 % der mittleren Nachfrage.",
     "Durchschnittsplan reicht": "Hohe Streuung, aber Umlagerung und reichlich Budget: Information wäre wertvoll, der Durchschnittsplan ist trotzdem fast optimal.",
-    "Durchschnittsplan versagt": "Ohne Umlagerung und mit knappem Budget setzt der Durchschnittsplan genau auf die Zukaufgrenze.",
+    "Durchschnittsplan versagt": "Ohne Umlagerung und mit knappem Budget kürzt der Durchschnittsplan (mit dem Zufalls-Seed der Voreinstellung) einen Standort bis an die Zukaufgrenze.",
     "Zukauf fast so teuer wie Vorhaltung": "Zukauf nur etwa 20 % über den Vorhaltungskosten (Preis 1,2), ohne Umlagerung und mit weitem Budget.",
     "Kaum Streuung, VSS größer als EVPI": "Streuung 10 %, knappes Budget, keine Umlagerung: Vorwissen wäre kaum etwas wert, das Mitdenken der Streuung aber schon.",
 }

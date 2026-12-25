@@ -40,7 +40,7 @@ st.title("🔮 Wert der Information: EVPI und VSS")
 st.markdown(
     """
 Sie müssen **Kapazität vorhalten, bevor** die Nachfrage bekannt ist. Danach lässt sich Fehlendes nur noch teuer zukaufen oder umlagern.
-Diese Demo beantwortet zwei Fragen in Euro und Prozent: **Was wäre es wert, die Nachfrage vorher zu kennen (EVPI)?** und
+Diese Demo beantwortet zwei Fragen in Kosteneinheiten und Prozent: **Was wäre es wert, die Nachfrage vorher zu kennen (EVPI)?** und
 **Was bringt es, die Streuung überhaupt in die Planung zu nehmen, statt mit dem Durchschnitt zu planen (VSS)?**
 
 Anders als die Fall-Demos zeigt sie **ein** Verfahren, die Wert-der-Information-Analyse, an einem wachsenden Beispiel: erst **ein Standort** in
@@ -53,7 +53,7 @@ und der Expander **📐 Mathematische Formulierung**.
 with st.expander("💬 In einfachen Worten"):
     st.markdown(
         """
-Wer Kapazität vorhalten muss, bevor die Nachfrage bekannt ist, plant im Dunkeln. Fehlt später etwas, muss man umlagern, teuer zukaufen oder eine Fehlmenge hinnehmen. Die Demo stellt zwei Fragen. Der **EVPI** sagt, was es höchstens wert wäre, die Nachfrage vorher zu kennen, als wäre man Hellseher. Der **VSS** sagt, was es bringt, die Streuung der Nachfrage in die Planung aufzunehmen, statt nur mit dem Durchschnitt zu planen. Beide sind Kostenabstände, und einer kann groß sein, während der andere winzig bleibt. Dann gehört Geld eher in bessere Prognosen als in ein aufwendigeres Modell. Es ist ein stark vereinfachtes Modell mit erfundenen Standorten und Preisen.
+Wer Kapazität vorhalten muss, bevor die Nachfrage bekannt ist, plant im Dunkeln. Fehlt später etwas, muss man umlagern, teuer zukaufen oder eine Fehlmenge hinnehmen. Die Demo stellt zwei Fragen. Der **EVPI** sagt, was es höchstens wert wäre, die Nachfrage vorher zu kennen, als wäre man Hellseher. Der **VSS** sagt, was es bringt, die Streuung der Nachfrage in die Planung aufzunehmen, statt nur mit dem Durchschnitt zu planen. Beide sind Kostenabstände, und einer kann groß sein, während der andere winzig bleibt. Ist der EVPI groß und der VSS winzig, gehört Geld eher in bessere Prognosen als in ein aufwendigeres Modell. Es ist ein stark vereinfachtes Modell mit erfundenen Standorten und Preisen.
 
 [Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/newsvendor-evpi-erklaert.html)
         """
@@ -129,7 +129,8 @@ c3.metric("Bester Plan gegen Durchschnittsplan", f"{_de(one['x_rp'] - one['x_ev'
 st.plotly_chart(build_single(xs, ys, one, one["mean"]), width="stretch", key="single_chart")
 st.caption(
     "Bei einem Standort ist der Hellseher einfach: Wer die Nachfrage kennt, hält genau sie vor, Kosten = Vorhaltungskosten × Mittel. "
-    "Die Kurve ist flach um das Optimum, deshalb ist der Durchschnittsplan hier nur wenig schlechter (kleiner VSS), obwohl Vorwissen viel wert wäre (großer EVPI)."
+    f"Bei diesen Einstellungen kostet der Durchschnittsplan {_de(100 * one['vss'] / one['rp'], 2)} % mehr als der beste Plan (VSS), "
+    f"Vorwissen wäre {_de(100 * one['evpi'] / one['rp'])} % der Kosten des besten Plans wert (EVPI)."
 )
 
 # --- Schritt 2: sechs Standorte ---------------------------------------------------------------------------------------------------------
@@ -147,9 +148,10 @@ st.plotly_chart(build_ladder(info), width="stretch", key="ladder_chart")
 st.caption("Je weiter unten, desto mehr wissen Sie vor der Entscheidung. Der Abstand zwischen den Zeilen ist der Wert der zusätzlichen Information.")
 st.plotly_chart(build_plans(a.inst.mu, info.x_ev, info.x_rp), width="stretch", key="plans_chart")
 st.caption(
-    "Der Durchschnittsplan kürzt bei knappem Budget den Standort mit dem billigsten Zukauf, bis der Zukauf im Durchschnittsfall gerade noch reicht "
-    "(hier höchstens 50 % der mittleren Nachfrage). Jede Mehrnachfrage danach landet in der dreifach bestraften Fehlmenge: "
-    "der Plan unter Unsicherheit hält an solchen Standorten mehr vor."
+    "Reicht das Budget nicht für die mittlere Nachfrage aller Standorte, muss der Durchschnittsplan kürzen: zuerst beim Standort mit dem billigsten Zukauf, "
+    "höchstens um das, was der Zukauf dort decken kann (50 % der mittleren Nachfrage), dann beim nächstbilligen. Liegt die Nachfrage an einem bis zur "
+    "Zukaufgrenze gekürzten Standort höher, landet der Rest in der dreifach bestraften Fehlmenge, soweit keine Umlagerung einspringt. In der "
+    "Voreinstellung hält der Plan unter Unsicherheit dort, wo der Durchschnittsplan am stärksten kürzt, mehr vor."
 )
 
 # --- Kernfrage ---------------------------------------------------------------------------------------------------------------------------
@@ -190,11 +192,17 @@ st.plotly_chart(build_sweep(rows), width="stretch", key="sweep_chart")
 on = {r["sigma"]: r for r in rows if r["transfer"] == "an"}
 off = {r["sigma"]: r for r in rows if r["transfer"] == "aus"}
 top = C.SWEEP_SIGMAS[-1]
+smaller = sum(1 for s in C.SWEEP_SIGMAS if round(on[s]["vss"], 2) < round(off[s]["vss"], 2))
+if smaller == len(C.SWEEP_SIGMAS):
+    transfer_text = (f"Mit Umlagerung ist der VSS hier bei jeder der {smaller} Streuungen kleiner als ohne: "
+                     "Bei diesen Einstellungen macht die Umlagerung den Durchschnittsplan verzeihlicher.")
+else:
+    transfer_text = (f"Mit Umlagerung ist der VSS hier bei {smaller} von {len(C.SWEEP_SIGMAS)} Streuungen kleiner als ohne: "
+                     "Bei diesen Einstellungen macht die Umlagerung den Durchschnittsplan nicht durchweg verzeihlicher.")
 st.info(
     f"Bei σ = {_de(top, 2)} liegt der VSS mit Umlagerung bei {_de(on[top]['vss'], 2)} %, ohne bei {_de(off[top]['vss'], 2)} %; "
     f"der EVPI liegt bei {_de(on[top]['evpi'])} % beziehungsweise {_de(off[top]['evpi'])} %. "
-    "Ob der Durchschnittsplan versagt, hängt also weniger an der Streuung als an den **Möglichkeiten nach der Realisierung**: "
-    "Wo Umlagerung den Durchschnittsplan ausgleichen kann, ist er verzeihlich."
+    + transfer_text
 )
 
 st.markdown("---")
@@ -209,9 +217,9 @@ st.markdown(
 | **Die 200 Szenarien sind die Verteilung** | Bei einer echten Stichprobe aus unbekannter Verteilung ist der Wert des besten Plans nach unten verzerrt: EVPI und VSS einer Stichprobe sind selbst Schätzungen mit Fehler. Hier ist dieser Fehler ausgeklammert. | [Stichproben-Demo (SAA)](https://github.com/sebastian-hanisch/saa-demo): zieht S Szenarien und misst Optimalitätslücke (Optimality Gap) und Bias des Optimalwerts |
 | **Der Erwartungswert ist das Ziel** | Ein Plan, der im Mittel am billigsten ist, kann im Tail der Verteilung sehr teuer werden; EVPI und VSS sagen darüber nichts. | [CVaR-Demo](https://github.com/sebastian-hanisch/cvar-demo): Risiko als Ziel, Preis des Tails |
 | **EVPI ist eine Obergrenze** | Kein reales Informationssystem liefert das einzelne Szenario vorab. Die Teilinformation zeigt, wie viel davon schon ein einzelner gemeinsamer Faktor holt. | – |
-| **Lognormale Nachfrage mit einem gemeinsamen Faktor** | Schwerere Ränder oder Sprünge verändern, wie viel der Durchschnittsplan verschenkt. Hier nicht abgebildet. | – |
+| **Lognormale Nachfrage mit einem gemeinsamen Faktor** | Schwerere Ränder oder Sprünge können verändern, wie viel der Durchschnittsplan verschenkt. Hier nicht abgebildet. | – |
 | **Eine Instanz aus sechs Standorten** | Die Zahlen hängen an Instanz und Kosten. Das Experiment zeigt die Spannweite über drei feste Instanzen, nicht über alle möglichen. | – |
-| **Preise und Grenzen sind fest** | Zukauf höchstens 50 % der mittleren Nachfrage, Fehlmenge dreifach bestraft. Andere Verhältnisse verschieben, wo der Durchschnittsplan auf einen Knick fällt. | – |
+| **Preise und Grenzen sind fest** | Zukauf höchstens 50 % der mittleren Nachfrage, Fehlmenge dreifach bestraft. Andere Verhältnisse können verschieben, wo der Durchschnittsplan auf einen Knick fällt. | – |
 """
 )
 
@@ -263,9 +271,9 @@ Die Teilinformation (Plan je Stufe $g$ von $z_0$) liegt dazwischen: $\mathrm{RP}
 $d=\big(\ln(\mu/a)-\sigma^2/2\big)/\sigma$. Die erwarteten Kosten bei Kapazität $x$ sind $c\,x+s\,[L(x)-L(x+u)]+p\,L(x+u)$. Ist $s>c$, kauft der Hellseher genau $D$ vor:
 $\mathrm{WS}=c\,\mu$. Ohne Zukaufgrenze und ohne Strafe ist das Optimum das Quantil $F^{-1}\!\big((s-c)/s\big)$ (kritisches Verhältnis, englisch Critical Ratio).
 
-**Literatur.** Die Begriffe EVPI und VSS folgen der Lehrbuchdarstellung bei Birge & Louveaux, *Introduction to Stochastic Programming* (Springer, 2. Aufl. 2011);
-das kritische Verhältnis geht auf Arrow, Harris & Marschak, *Optimal Inventory Policy*, Econometrica 19(3), 1951, S. 250–272 zurück (dort in einem allgemeineren Modell).
-Das Lehrbuch war für diese Demo nicht im Volltext zugänglich; die Definitionen wurden über mehrere Sekundärquellen bestätigt und im Test an Beispielen nachgerechnet.
+**Literatur.** EVPI, VSS und der Wait-and-see-Fall wie bei J. Linderoth, IE 495 *Stochastic Programming*, [Lecture 3](https://jlinderoth.github.io/classes/ie495/lecture3.pdf) (Vorlesungsfolien, 2003; dort für einen
+Gewinn, die Vorzeichen sind deshalb umgekehrt). Den Newsvendor und sein Quantil $F^{-1}$ behandelt [Lecture 4](https://jlinderoth.github.io/classes/ie495/lecture4.pdf). Die Bezeichnung EEV steht so bei
+Biel und Johansson, [arXiv:1909.10451](https://arxiv.org/abs/1909.10451), Abschnitt 2.
         """
     )
 
